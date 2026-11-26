@@ -1,0 +1,16 @@
+services:
+  spring-flow-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: spring-flow-lab:latest
+    container_name: spring-flow-lab
+    ports:
+      - "3033:3033"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3033/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
