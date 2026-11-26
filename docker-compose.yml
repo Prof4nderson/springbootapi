@@ -6,7 +6,7 @@ services:
     image: spring-flow-lab:latest
     container_name: spring-flow-lab
     ports:
-      - "3033:3033"
+      - "127.0.0.1:3033:3033"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3033/health"]
