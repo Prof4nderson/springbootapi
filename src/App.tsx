@@ -123,7 +123,7 @@ function App() {
   const [rules, setRules] = useState<Rules>({ blockPrice: true, uniqueName: true, dbFailure: false, latency: 240, requireCategory: true })
   const [response, setResponse] = useState<HttpResponse>({ status: 200, label: 'Aguardando requisição', explanation: 'Configure o método, o endpoint e o payload. Depois envie para observar o pacote atravessar cada camada.', body: '{\n  "status": "idle",\n  "message": "Pronto para simular"\n}', headers: ['X-Spring-Lab: ready', 'Content-Type: application/json'] })
   const [activeCodeTab, setActiveCodeTab] = useState<keyof typeof codeTabs>('Controller')
-  const [events, setEvents] = useState<string[]>(['09:25:45  Lab iniciado · aguardando request', '09:25:45  Banco em memória carregado com 3 registros'])
+  const [events, setEvents] = useState<string[]>(['Lab iniciado · aguardando request', 'Banco em memória carregado com 3 registros'])
   const [xp, setXp] = useState(420)
   const [toast, setToast] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -295,8 +295,8 @@ function App() {
             <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-spring shadow-[0_0_12px_#6db33f]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2"><h1 className="truncate text-lg font-bold tracking-tight text-white">Springboot <span className="text-spring">API Lab</span></h1><span className="hidden rounded border border-spring/25 px-1.5 py-0.5 font-mono text-[9px] text-spring/80 sm:inline">v1.0 / LAB</span></div>
-            <p className="truncate font-mono text-[10px] uppercase tracking-[0.13em] text-white/35">REST lifecycle simulator · didática visual</p>
+            <div className="flex items-center gap-2"><h1 className="truncate text-lg font-bold tracking-tight text-white">Springboot <span className="text-spring">API Lab</span></h1><span className="hidden rounded border border-spring/25 px-1.5 py-0.5 font-mono text-[9px] text-spring/80 sm:inline">v1.0 / LABS</span></div>
+            <p className="truncate font-mono text-[10px] uppercase tracking-[0.13em] text-white/35">Simulador de API REST · didática visual</p>
           </div>
         </div>
         <div className="hidden items-center gap-5 md:flex">
@@ -309,13 +309,13 @@ function App() {
 
       <div className="mx-auto max-w-[1800px] px-4 pb-7 pt-3 sm:px-6 lg:px-8">
         <div className="mb-3 flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
-          <div><p className="eyebrow mb-2">MÓDULO 04 / REQUEST PIPELINE</p><h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Observe a requisição <span className="text-spring">ganhar vida.</span></h2><p className="mt-1 max-w-2xl text-sm text-white/45">Monte um cenário, envie o pacote e acompanhe cada anotação Spring fazer o seu trabalho.</p></div>
+          <div><p className="eyebrow mb-2">Visualização do fluxo de reqisições</p><h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Configure a requisição <span className="text-spring">e acompanhe a execução.</span></h2><p className="mt-1 max-w-2xl text-sm text-white/45">Construa o JSON, selecione o método, envie o pacote e acompanhe cada anotação Spring fazer o seu trabalho.</p></div>
           <div className="flex flex-wrap items-center gap-2"><span className="chip flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-spring" /> DB in-memory</span><span className="chip flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300" /> Jackson 2.17</span><span className="chip flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-300" /> Java 21</span></div>
         </div>
 
         <div className="grid gap-4 md:grid-cols-[270px_minmax(0,1fr)] xl:gap-5 xl:grid-cols-[315px_minmax(500px,1fr)_355px]">
           <section className="glass rounded-2xl p-4">
-            <div className="mb-4 flex items-start justify-between"><div><p className="eyebrow">01 / REQUEST BUILDER</p><h3 className="panel-title mt-1">Cliente HTTP</h3></div><div className="rounded-lg bg-orange-300/10 p-2 text-orange-300"><Upload size={16} /></div></div>
+            <div className="mb-4 flex items-start justify-between"><div><p className="eyebrow">Simulador de requisições HTTP</p><h3 className="panel-title mt-1">Cliente HTTP</h3></div><div className="rounded-lg bg-orange-300/10 p-2 text-orange-300"><Upload size={16} /></div></div>
             <div className="mb-3 flex gap-2"><select value={method} onChange={(e) => setMethod(e.target.value as Method)} className="input-dark w-[88px] shrink-0 font-mono text-xs font-bold text-spring"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select><input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} className="input-dark min-w-0 font-mono text-xs" /></div>
             <div className="mb-3 rounded-lg border border-white/[0.08] bg-black/20 px-3 py-2"><div className="mb-1 flex items-center justify-between"><span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Request Body</span><span className="font-mono text-[10px] text-cyan-300/70">application/json</span></div><textarea value={body} onChange={(e) => setBody(e.target.value)} spellCheck={false} className="min-h-[105px] w-full resize-y lg:min-h-[135px] bg-transparent font-mono text-[11px] leading-5 text-cyan-200 outline-none placeholder:text-white/20" placeholder="{}" /></div>
             <div className="mb-3"><div className="mb-1.5 flex items-center justify-between"><span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Cenários rápidos</span><Sparkles size={13} className="text-amber-300" /></div><div className="grid grid-cols-2 gap-1.5">{Object.entries(presetBodies).map(([key, preset]) => <button key={key} onClick={() => setPreset(key)} className="rounded-md border border-white/[0.08] bg-white/[0.025] px-2 py-2 text-left text-[10px] text-white/55 transition hover:border-spring/40 hover:bg-spring/10 hover:text-white">{preset.label}</button>)}</div></div>
@@ -340,7 +340,7 @@ function App() {
           </section>
 
           <section className="glass rounded-2xl p-4 md:col-span-2 xl:col-span-1">
-            <div className="mb-4 flex items-start justify-between"><div><p className="eyebrow">03 / HTTP RESPONSE</p><h3 className="panel-title mt-1">Resposta ao cliente</h3></div><div className="rounded-lg bg-cyan-300/10 p-2 text-cyan-300"><ArrowDown size={16} /></div></div>
+            <div className="mb-4 flex items-start justify-between"><div><p className="eyebrow">JSON HTTP RESPONSE</p><h3 className="panel-title mt-1">Resposta ao cliente</h3></div><div className="rounded-lg bg-cyan-300/10 p-2 text-cyan-300"><ArrowDown size={16} /></div></div>
             <div className={`mb-3 flex items-center gap-3 rounded-xl border p-3 ${status.tone}`}><div className="font-mono text-2xl font-bold">{response.status}</div><div><div className="text-xs font-bold">{status.label}</div><div className="font-mono text-[10px] opacity-60">HTTP/1.1</div></div></div>
             <div className="mb-3 rounded-lg border border-white/[0.08] bg-black/20 p-3"><div className="mb-2 flex items-center gap-2"><Info size={13} className="text-spring" /><span className="font-mono text-[10px] uppercase tracking-wider text-white/35">O que aconteceu?</span></div><p className="text-xs leading-5 text-white/60">{response.explanation}</p></div>
             <div className="mb-3"><div className="mb-1.5 flex items-center justify-between"><span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Response Body</span><Braces size={13} className="text-cyan-300/70" /></div><pre className={`max-h-[180px] overflow-auto rounded-lg border border-cyan-300/10 bg-[#06110f] p-3 font-mono text-[10px] leading-5 ${response.errorAt ? 'text-orange-200' : 'text-cyan-200'}`}>{response.body || '∅  (No Content)'}</pre></div>
