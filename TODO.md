@@ -10,3 +10,8 @@
 - [x] Narração técnica contextual e console de eventos para cada etapa, com XP, nível e badges de exploração.
 - [x] Interface responsiva em Português (PT-BR), dark mode de laboratório, glassmorphism, verde Spring, ciano para JSON e contraste para exceções.
 - [x] Dockerfile de produção preparado para VPS com listener em `3033`, healthcheck e fallback SPA.
+- [x] Quiz acionável com 30 questões fáceis sobre Controller, Repository, Model, Service, application.properties e pom.xml.
+- [x] Questões e alternativas embaralhadas, quatro opções por questão, dica e explicação após resposta incorreta.
+- [x] Limite de até três tentativas por questão, avanço controlado e feedback visual de acerto/limite.
+- [x] Progresso persistido no localStorage para retomar após interromper ou recarregar a página.
+- [x] Resultado final com acertos, total de questões e número total de tentativas, com opção de refazer.

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import {
-  Activity, AlertTriangle, ArrowDown, ArrowRight, BadgeCheck, Braces, Check,
+  Activity, AlertTriangle, ArrowDown, ArrowRight, BadgeCheck, BookOpen, Braces, Check,
   ChevronDown, CirclePause, CirclePlay, Clock3, Code2, Database, Download, Eraser,
-  Gauge, GitBranch, Info, Layers3, Pencil, Play, Plus, RotateCcw, Save, Server,
+  Gauge, GitBranch, Info, Layers3, Lightbulb, Pencil, Play, Plus, RotateCcw, Save, Server,
   Settings2, ShieldCheck, Sparkles, Terminal, Trash2, Trophy, Upload, X, Zap,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -101,6 +101,70 @@ const statusMeta: Record<number, { label: string; tone: string }> = {
   500: { label: 'Internal Server Error', tone: 'text-red-300 border-red-300/30 bg-red-300/10' },
 }
 
+
+type QuizQuestion = {
+  id: number
+  topic: string
+  question: string
+  options: string[]
+  answer: number
+  hint: string
+  explanation: string
+}
+
+type QuizProgress = {
+  order: number[]
+  current: number
+  selected: number | null
+  attempts: Record<string, number>
+  correct: number
+  answered: Record<string, boolean>
+  completed: boolean
+}
+
+const quizQuestions: QuizQuestion[] = [
+  { id: 1, topic: 'Controller', question: 'Qual é a principal responsabilidade de um Controller em uma API Spring Boot?', options: ['Acessar diretamente o banco de dados', 'Receber requisições HTTP e encaminhar o fluxo', 'Armazenar configurações do projeto', 'Criar o arquivo pom.xml'], answer: 1, hint: 'Pense na camada que conversa com o cliente HTTP.', explanation: 'O Controller recebe e responde requisições HTTP, delegando regras de negócio ao Service.' },
+  { id: 2, topic: 'Controller', question: 'Qual anotação marca uma classe como Controller que retorna dados no corpo da resposta?', options: ['@Entity', '@Repository', '@RestController', '@Autowired'], answer: 2, hint: 'É a combinação de @Controller com @ResponseBody.', explanation: '@RestController indica que a classe atende endpoints REST e serializa seus retornos no corpo da resposta.' },
+  { id: 3, topic: 'Controller', question: 'Qual anotação é usada normalmente para mapear uma requisição GET?', options: ['@GetMapping', '@GetRequest', '@SelectMapping', '@ReadMapping'], answer: 0, hint: 'O nome começa com o verbo HTTP.', explanation: '@GetMapping associa um método a requisições HTTP GET.' },
+  { id: 4, topic: 'Controller', question: 'Qual anotação lê um valor variável presente na URL, como /usuarios/{id}?', options: ['@RequestBody', '@PathVariable', '@RequestParam', '@Value'], answer: 1, hint: 'O valor está no caminho (path) da URL.', explanation: '@PathVariable captura valores inseridos no caminho do endpoint.' },
+  { id: 5, topic: 'Controller', question: 'Qual anotação lê um objeto JSON enviado no corpo da requisição?', options: ['@RequestBody', '@JsonBody', '@Payload', '@BodyParam'], answer: 0, hint: 'Ela diz ao Spring: “leia o body”.', explanation: '@RequestBody converte o JSON recebido em um objeto Java.' },
+  { id: 6, topic: 'Controller', question: 'Qual código HTTP representa “recurso criado” após um POST?', options: ['200 OK', '201 Created', '204 No Content', '404 Not Found'], answer: 1, hint: 'É o status logo depois do sucesso genérico.', explanation: '201 Created comunica que um novo recurso foi criado com sucesso.' },
+  { id: 7, topic: 'Repository', question: 'Qual é o papel principal de um Repository?', options: ['Renderizar telas HTML', 'Persistir e consultar dados', 'Validar senha do usuário', 'Definir rotas do frontend'], answer: 1, hint: 'Ele é a porta de entrada para os dados.', explanation: 'O Repository concentra operações de acesso e persistência de dados.' },
+  { id: 8, topic: 'Repository', question: 'Qual anotação costuma identificar uma classe de acesso a dados?', options: ['@Service', '@Repository', '@Controller', '@ComponentScan'], answer: 1, hint: 'O próprio nome da camada virou a anotação.', explanation: '@Repository identifica a camada de persistência e ajuda o Spring a tratar exceções de dados.' },
+  { id: 9, topic: 'Repository', question: 'Qual interface do Spring Data oferece operações CRUD prontas?', options: ['JpaRepository', 'HttpRepository', 'CrudController', 'DataService'], answer: 0, hint: 'O nome contém JPA.', explanation: 'JpaRepository fornece métodos como save, findAll, findById e delete.' },
+  { id: 10, topic: 'Repository', question: 'O que normalmente retorna findById(id)?', options: ['String', 'Boolean', 'Optional<T>', 'Sempre uma lista'], answer: 2, hint: 'O registro pode não existir.', explanation: 'Optional<T> representa com segurança a possibilidade de o registro não ser encontrado.' },
+  { id: 11, topic: 'Repository', question: 'Qual método normalmente salva ou atualiza uma entidade?', options: ['persistOnly()', 'save()', 'storeData()', 'commitEntity()'], answer: 1, hint: 'É um verbo curto e muito usado no Spring Data.', explanation: 'save() persiste uma nova entidade ou atualiza uma existente.' },
+  { id: 12, topic: 'Repository', question: 'Em uma arquitetura em camadas, quem deve chamar o Repository?', options: ['O CSS', 'O Service', 'O banco diretamente', 'O arquivo application.properties'], answer: 1, hint: 'A camada de regras coordena a persistência.', explanation: 'O Service chama o Repository, mantendo o Controller desacoplado dos detalhes do banco.' },
+  { id: 13, topic: 'Service', question: 'Qual responsabilidade pertence principalmente ao Service?', options: ['Regra de negócio', 'Estilo visual', 'Mapeamento de URL apenas', 'Compilação do Maven'], answer: 0, hint: 'É a camada que decide “o que pode” acontecer.', explanation: 'O Service concentra regras, validações e orquestração do caso de uso.' },
+  { id: 14, topic: 'Service', question: 'Qual anotação marca uma classe de serviço gerenciada pelo Spring?', options: ['@Service', '@Business', '@Logic', '@UseCaseOnly'], answer: 0, hint: 'O nome da anotação é o mesmo da camada.', explanation: '@Service registra a classe como um componente especializado em lógica de negócio.' },
+  { id: 15, topic: 'Service', question: 'Por que evitar colocar regra de negócio no Controller?', options: ['Para o código ficar mais difícil', 'Para separar responsabilidades e facilitar testes', 'Porque Controllers não podem ter métodos', 'Porque o Java não permite if'], answer: 1, hint: 'Pense no princípio de responsabilidade única.', explanation: 'Separar responsabilidades deixa o Controller enxuto e torna as regras reutilizáveis e testáveis.' },
+  { id: 16, topic: 'Service', question: 'O que o Service pode fazer antes de chamar repository.save()?', options: ['Validar regras de negócio', 'Alterar o pom.xml em tempo de execução', 'Criar uma rota HTTP automaticamente', 'Desligar o servidor'], answer: 0, hint: 'É o local natural das decisões do domínio.', explanation: 'O Service valida dados e regras antes de pedir ao Repository para persistir.' },
+  { id: 17, topic: 'Service', question: 'Qual anotação pode indicar que um método deve executar em uma transação?', options: ['@Transactional', '@AtomicHttp', '@DatabaseOnly', '@CommitNow'], answer: 0, hint: 'Começa com “Transa...”.', explanation: '@Transactional delimita uma transação, permitindo commit ou rollback conforme o resultado.' },
+  { id: 18, topic: 'Service', question: 'Qual camada normalmente transforma uma entidade em DTO para a resposta?', options: ['Service ou mapper', 'application.properties', 'pom.xml', 'Banco de dados'], answer: 0, hint: 'É uma responsabilidade de aplicação, não de configuração.', explanation: 'O Service ou um mapper dedicado pode converter entidades e DTOs para proteger o domínio.' },
+  { id: 19, topic: 'Model', question: 'O que o Model representa em uma aplicação?', options: ['Dados e conceitos do domínio', 'Somente as URLs', 'Somente as dependências', 'A porta do servidor'], answer: 0, hint: 'É a representação dos objetos do negócio.', explanation: 'Model representa entidades, atributos e conceitos usados pela aplicação.' },
+  { id: 20, topic: 'Model', question: 'Qual anotação marca uma classe como entidade JPA?', options: ['@TableModel', '@Entity', '@JavaClass', '@DataModelOnly'], answer: 1, hint: 'A anotação diz literalmente “entidade”.', explanation: '@Entity informa que a classe pode ser mapeada para uma tabela pelo JPA.' },
+  { id: 21, topic: 'Model', question: 'Qual anotação identifica normalmente a chave primária de uma entidade?', options: ['@Key', '@Primary', '@Id', '@Identifier'], answer: 2, hint: 'É uma anotação bem curta.', explanation: '@Id marca o atributo que identifica unicamente a entidade.' },
+  { id: 22, topic: 'Model', question: 'Para que serve @Table(name = "clientes")?', options: ['Definir o nome da tabela no banco', 'Criar um Controller', 'Definir uma dependência Maven', 'Ler uma variável de ambiente'], answer: 0, hint: 'Table significa tabela.', explanation: '@Table permite configurar o nome da tabela associada à entidade.' },
+  { id: 23, topic: 'Model', question: 'Qual tipo é uma boa escolha para representar valores monetários?', options: ['double sempre', 'BigDecimal', 'Boolean', 'char'], answer: 1, hint: 'Ele evita problemas comuns de precisão decimal.', explanation: 'BigDecimal oferece maior precisão para operações financeiras.' },
+  { id: 24, topic: 'application.properties', question: 'Qual propriedade define a porta HTTP do Spring Boot?', options: ['server.port', 'spring.http.port', 'app.listener', 'http.server.number'], answer: 0, hint: 'Começa com server.', explanation: 'server.port=8081, por exemplo, faz a aplicação escutar na porta 8081.' },
+  { id: 25, topic: 'application.properties', question: 'Como escrever uma propriedade simples nesse arquivo?', options: ['chave -> valor', 'chave=valor', 'set chave valor', 'property(chave, valor)'], answer: 1, hint: 'O formato usa o sinal de igual.', explanation: 'application.properties usa pares chave=valor, como spring.application.name=api.' },
+  { id: 26, topic: 'application.properties', question: 'Qual propriedade define o nome da aplicação?', options: ['spring.application.name', 'spring.app.title', 'application.id', 'server.name'], answer: 0, hint: 'O prefixo padrão é spring.application.', explanation: 'spring.application.name define o nome usado pela aplicação Spring Boot.' },
+  { id: 27, topic: 'application.properties', question: 'Qual símbolo inicia um comentário em application.properties?', options: ['//', '<!--', '#', '--'], answer: 2, hint: 'É o mesmo símbolo comum em arquivos de configuração simples.', explanation: 'Linhas iniciadas por # são comentários e não são interpretadas como propriedades.' },
+  { id: 28, topic: 'pom.xml', question: 'Qual é a função principal do pom.xml?', options: ['Desenhar telas', 'Configurar projeto Maven e dependências', 'Guardar dados da aplicação', 'Definir endpoints REST'], answer: 1, hint: 'POM significa Project Object Model.', explanation: 'O pom.xml descreve o projeto Maven, suas dependências, plugins e configurações de build.' },
+  { id: 29, topic: 'pom.xml', question: 'Onde uma dependência de biblioteca é declarada no pom.xml?', options: ['Dentro de <dependencies>', 'Dentro de <librariesOnly>', 'Dentro de <imports>', 'Dentro de <jars>'], answer: 0, hint: 'O elemento usa o plural de dependency.', explanation: 'Cada biblioteca é declarada como <dependency> dentro de <dependencies>.' },
+  { id: 30, topic: 'pom.xml', question: 'O que o Maven faz ao executar o projeto com base no pom.xml?', options: ['Resolve dependências e executa o ciclo de build', 'Cria tabelas sem configuração', 'Substitui o Controller', 'Converte Java em CSS'], answer: 0, hint: 'Pense em dependências, compilação e empacotamento.', explanation: 'O Maven usa o POM para resolver dependências e coordenar fases como compile, test e package.' },
+]
+
+function shuffleNumbers(size: number) {
+  return Array.from({ length: size }, (_, index) => index).sort(() => Math.random() - 0.5)
+}
+
+function freshQuizProgress(): QuizProgress {
+  return { order: shuffleNumbers(quizQuestions.length), current: 0, selected: null, attempts: {}, correct: 0, answered: {}, completed: false }
+}
+
+const quizStorageKey = 'spring-flow-lab.quiz.v1'
+
 function formatPrice(value: number) {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
@@ -126,6 +190,13 @@ function App() {
   const [events, setEvents] = useState<string[]>(['Lab iniciado · aguardando request', 'Banco em memória carregado com 3 registros'])
   const [xp, setXp] = useState(420)
   const [toast, setToast] = useState('')
+  const [quizOpen, setQuizOpen] = useState(false)
+  const [quiz, setQuiz] = useState<QuizProgress>(() => {
+    try {
+      const saved = window.localStorage.getItem(quizStorageKey)
+      return saved ? JSON.parse(saved) as QuizProgress : freshQuizProgress()
+    } catch { return freshQuizProgress() }
+  })
   const [editingId, setEditingId] = useState<number | null>(null)
   const [newProduct, setNewProduct] = useState({ nome: '', preco: '', categoria: 'Periféricos', estoque: '10' })
   const timer = useRef<number | null>(null)
@@ -278,6 +349,53 @@ function App() {
     addEvent(`database insert · produto #${product.id}`)
   }
 
+  useEffect(() => {
+    window.localStorage.setItem(quizStorageKey, JSON.stringify(quiz))
+  }, [quiz])
+
+  const activeQuizQuestion = quizQuestions[quiz.order[quiz.current] ?? 0]
+  const activeQuizAttempts = activeQuizQuestion ? (quiz.attempts[String(activeQuizQuestion.id)] ?? 0) : 0
+  const quizFinished = quiz.completed || quiz.current >= quiz.order.length
+
+  function openQuiz() {
+    setQuizOpen(true)
+  }
+
+  function restartQuiz() {
+    setQuiz(freshQuizProgress())
+    setQuizOpen(true)
+  }
+
+  function selectQuizOption(index: number) {
+    if (!quizFinished && !quiz.answered[String(activeQuizQuestion.id)]) setQuiz((prev) => ({ ...prev, selected: index }))
+  }
+
+  function confirmQuizAnswer() {
+    if (quiz.selected === null || !activeQuizQuestion || quiz.answered[String(activeQuizQuestion.id)]) return
+    const id = String(activeQuizQuestion.id)
+    const attempts = (quiz.attempts[id] ?? 0) + 1
+    const isCorrect = quiz.selected === activeQuizQuestion.answer
+    const shouldAdvance = isCorrect || attempts >= 3
+    setQuiz((prev) => ({
+      ...prev,
+      attempts: { ...prev.attempts, [id]: attempts },
+      correct: isCorrect ? prev.correct + 1 : prev.correct,
+      answered: shouldAdvance ? { ...prev.answered, [id]: isCorrect } : prev.answered,
+      selected: shouldAdvance ? prev.selected : null,
+      current: shouldAdvance ? prev.current : prev.current,
+      completed: shouldAdvance && prev.current === prev.order.length - 1,
+    }))
+  }
+
+  function nextQuizQuestion() {
+    setQuiz((prev) => ({ ...prev, current: prev.current + 1, selected: null, completed: prev.current >= prev.order.length - 1 }))
+  }
+
+  const quizAnswerLocked = activeQuizQuestion ? Boolean(quiz.answered[String(activeQuizQuestion.id)]) : false
+  const quizLastAttempted = activeQuizAttempts >= 3 && !quizAnswerLocked
+  const quizFeedbackVisible = quiz.selected !== null && activeQuizQuestion && !quizAnswerLocked
+  const quizCorrectOnLastConfirm = quizAnswerLocked && quiz.answered[String(activeQuizQuestion?.id)] === true
+
   const status = statusMeta[response.status] || statusMeta[500]
 
   return (
@@ -299,6 +417,7 @@ function App() {
             <p className="truncate font-mono text-[10px] uppercase tracking-[0.13em] text-white/35">Simulador de API REST · didática visual</p>
           </div>
         </div>
+        <button onClick={openQuiz} className="btn-primary hidden items-center gap-2 sm:flex"><BookOpen size={15} /> Abrir quiz <span className="rounded bg-black/15 px-1.5 py-0.5 font-mono text-[10px]">30</span></button>
         <div className="hidden items-center gap-5 md:flex">
           <div className="flex items-center gap-2"><Activity size={14} className="text-spring" /><span className="font-mono text-[10px] text-white/45">SYSTEM <b className="text-spring">ONLINE</b></span></div>
           <div className="h-5 w-px bg-white/10" />
@@ -313,6 +432,7 @@ function App() {
           <div className="flex flex-wrap items-center gap-2"><span className="chip flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-spring" /> DB in-memory</span><span className="chip flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300" /> Jackson 2.17</span><span className="chip flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-300" /> Java 21</span></div>
         </div>
 
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 sm:p-4"><div className="flex items-center gap-3"><div className="rounded-lg bg-amber-300/15 p-2 text-amber-300"><BookOpen size={18} /></div><div><p className="text-sm font-semibold text-white">Teste seus conhecimentos</p><p className="text-xs text-white/50">30 questões fáceis sobre as camadas e configurações do Spring Boot.</p></div></div><button onClick={openQuiz} className="btn-primary flex shrink-0 items-center gap-2"><BookOpen size={15} /> <span className="hidden sm:inline">Acionar quiz</span><span className="sm:hidden">Quiz</span></button></div>
         <div className="grid gap-4 md:grid-cols-[270px_minmax(0,1fr)] xl:gap-5 xl:grid-cols-[315px_minmax(500px,1fr)_355px]">
           <section className="glass rounded-2xl p-4">
             <div className="mb-4 flex items-start justify-between"><div><p className="eyebrow">Simulador de requisições HTTP</p><h3 className="panel-title mt-1">Cliente HTTP</h3></div><div className="rounded-lg bg-orange-300/10 p-2 text-orange-300"><Upload size={16} /></div></div>
@@ -359,6 +479,14 @@ function App() {
           <section className="glass rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><Trophy size={15} className="text-amber-300" /><span className="eyebrow">POWER-UPS</span></div><div className="grid grid-cols-3 gap-2"><div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-2 text-center"><BadgeCheck size={16} className="mx-auto mb-1 text-amber-300" /><div className="font-mono text-[9px] text-white/60">JSON SCOUT</div></div><div className="rounded-lg border border-spring/20 bg-spring/[0.05] p-2 text-center"><Layers3 size={16} className="mx-auto mb-1 text-spring" /><div className="font-mono text-[9px] text-white/60">LAYER HUNTER</div></div><div className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-center opacity-40"><Zap size={16} className="mx-auto mb-1 text-white/60" /><div className="font-mono text-[9px] text-white/60">DEBUG MASTER</div></div></div><div className="mt-3 flex items-center justify-between font-mono text-[10px] text-white/35"><span>próximo badge</span><span className="text-amber-300">{Math.max(0, 750 - xp)} XP restantes</span></div></section>
         </div>
       </div>
+      <AnimatePresence>
+        {quizOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[#020504]/90 p-3 backdrop-blur-md sm:p-6">
+          <motion.section initial={{ opacity: 0, y: 18, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="my-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-spring/25 bg-[#09130f] shadow-[0_25px_100px_rgba(0,0,0,.65)]">
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] p-4 sm:p-6"><div><p className="eyebrow">QUIZ / SPRING BOOT FUNDAMENTALS</p><h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">Desafio das camadas</h2><p className="mt-1 text-xs text-white/45">Questões sorteadas · até 3 tentativas por questão · progresso salvo automaticamente</p></div><button onClick={() => setQuizOpen(false)} className="btn-ghost px-3 text-lg leading-none" aria-label="Fechar quiz">×</button></div>
+            {quizFinished ? <div className="p-5 text-center sm:p-10"><div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-spring/30 bg-spring/10 text-spring"><Trophy size={30} /></div><p className="eyebrow">RESULTADO FINAL</p><h3 className="mt-2 text-3xl font-bold text-white">{quiz.correct} / {quiz.order.length}</h3><p className="mx-auto mt-2 max-w-md text-sm text-white/55">Você concluiu o quiz. Foram usadas <b className="text-white">{Object.values(quiz.attempts).reduce((sum, value) => sum + value, 0)} tentativas</b> no total.</p><div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-2 text-left"><div className="rounded-lg border border-spring/20 bg-spring/[0.06] p-3"><div className="font-mono text-[10px] text-white/35">ACERTOS</div><div className="mt-1 text-xl font-bold text-spring">{quiz.correct}</div></div><div className="rounded-lg border border-white/10 bg-white/[0.03] p-3"><div className="font-mono text-[10px] text-white/35">QUESTÕES</div><div className="mt-1 text-xl font-bold text-white">{quiz.order.length}</div></div></div><div className="mt-6 flex justify-center gap-2"><button onClick={restartQuiz} className="btn-primary flex items-center gap-2"><RotateCcw size={14} /> Refazer quiz</button><button onClick={() => setQuizOpen(false)} className="btn-ghost">Fechar</button></div></div> : activeQuizQuestion && <div className="p-4 sm:p-6"><div className="mb-5 flex items-center justify-between gap-3"><div className="flex-1"><div className="mb-2 flex justify-between font-mono text-[10px] text-white/40"><span>QUESTÃO {quiz.current + 1} DE {quiz.order.length}</span><span>{quiz.correct} acertos</span></div><div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-spring to-cyan-300 transition-all" style={{ width: `${((quiz.current + 1) / quiz.order.length) * 100}%` }} /></div></div><span className="chip shrink-0 text-spring">{activeQuizQuestion.topic}</span></div><div className="rounded-xl border border-white/[0.08] bg-black/20 p-4 sm:p-5"><h3 className="text-base font-semibold leading-6 text-white sm:text-lg">{activeQuizQuestion.question}</h3><div className="mt-4 grid gap-2">{activeQuizQuestion.options.map((option, index) => { const selected = quiz.selected === index; const correct = quizAnswerLocked && index === activeQuizQuestion.answer; const wrong = quizFeedbackVisible && selected && index !== activeQuizQuestion.answer; return <button key={option} onClick={() => selectQuizOption(index)} disabled={quizAnswerLocked} className={`flex items-start gap-3 rounded-lg border p-3 text-left text-sm transition ${correct ? 'border-spring/60 bg-spring/10 text-spring' : wrong ? 'border-red-400/50 bg-red-400/10 text-red-200' : selected ? 'border-cyan-300/60 bg-cyan-300/10 text-white' : 'border-white/[0.09] bg-white/[0.025] text-white/65 hover:border-spring/40 hover:bg-spring/[0.06] hover:text-white'}`}><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-current/30 font-mono text-[10px]">{String.fromCharCode(65 + index)}</span><span>{option}</span>{correct && <Check size={16} className="ml-auto shrink-0" />}</button> })}</div></div>{quizFeedbackVisible && quiz.selected !== activeQuizQuestion.answer && <div className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] p-3"><div className="flex items-center gap-2 text-sm font-semibold text-amber-200"><Lightbulb size={16} /> Dica</div><p className="mt-1 text-xs leading-5 text-white/60">{activeQuizQuestion.hint}</p><p className="mt-2 text-xs leading-5 text-white/70"><b className="text-amber-200">Explicação:</b> {activeQuizQuestion.explanation}</p><p className="mt-2 font-mono text-[10px] text-amber-200/70">Tentativa {activeQuizAttempts} de 3</p></div>}{quizCorrectOnLastConfirm && <div className="mt-3 rounded-xl border border-spring/25 bg-spring/[0.07] p-3 text-sm text-spring"><b>Resposta correta.</b> {activeQuizQuestion.explanation}</div>}{quizLastAttempted && <div className="mt-3 rounded-xl border border-red-400/25 bg-red-400/[0.07] p-3 text-xs leading-5 text-red-100"><b>Limite de tentativas atingido.</b> {activeQuizQuestion.explanation}</div>}<div className="mt-5 flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[10px] text-white/35">Tentativas nesta questão: {activeQuizAttempts}/3</span>{quizAnswerLocked || quizLastAttempted ? <button onClick={nextQuizQuestion} className="btn-primary flex items-center gap-2">{quiz.current === quiz.order.length - 1 ? 'Ver resultado' : 'Próxima questão'} <ArrowRight size={14} /></button> : <button onClick={confirmQuizAnswer} disabled={quiz.selected === null} className="btn-primary flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-40"><Check size={14} /> Confirmar resposta</button>}</div></div>}
+          </motion.section>
+        </motion.div>}
+      </AnimatePresence>
       <AnimatePresence>{toast && <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-lg border border-spring/30 bg-[#0b1a12] px-4 py-3 text-xs text-white shadow-2xl"><Check size={14} className="text-spring" />{toast}</motion.div>}</AnimatePresence>
     </main>
   )
